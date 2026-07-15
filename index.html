@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint/30 — DSA Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/material-palenight.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clike/clike.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --bg:#0B1220;
+  --surface:#121A2B;
+  --surface-2:#17203A;
+  --surface-3:#1D2740;
+  --text:#E8ECF4;
+  --text-muted:#8C97B8;
+  --accent:#F2A93B;
+  --accent-soft:rgba(242,169,59,0.15);
+  --ok:#3FBFA6;
+  --ok-soft:rgba(63,191,166,0.15);
+  --danger:#E2607A;
+  --danger-soft:rgba(226,96,122,0.15);
+  --border:#26314D;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-soft);}
+a{color:var(--accent);}
+.mono{font-family:'JetBrains Mono',monospace;}
+.display{font-family:'Space Grotesk',sans-serif;}
+
+button{
+  font-family:inherit;
+  cursor:pointer;
+  border:none;
+  background:none;
+  color:inherit;
+}
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+input, select, textarea{
+  font-family:inherit;
+  color:var(--text);
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+
+/* ---------- layout ---------- */
+.app{max-width:1000px;margin:0 auto;padding:20px 18px 60px;transition:max-width .3s ease;}
+.app.ide-mode{max-width:1400px;}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  padding-bottom:18px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:18px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;}
+.brand .mark{
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;
+  font-size:22px;
+  letter-spacing:-0.02em;
+}
+.brand .mark span{color:var(--accent);}
+.brand .sub{color:var(--text-muted);font-size:12.5px;}
+
+.ring-wrap{display:flex;align-items:center;gap:12px;}
+.ring{width:52px;height:52px;transform:rotate(-90deg);}
+.ring circle{fill:none;stroke-width:5;}
+.ring .track{stroke:var(--border);}
+.ring .fill{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .4s ease;}
+.ring-label{line-height:1.25;}
+.ring-label .n{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;}
+.ring-label .l{color:var(--text-muted);font-size:11.5px;}
+
+.tabs{display:flex;gap:6px;background:var(--surface);padding:4px;border-radius:10px;border:1px solid var(--border);}
+.tab-btn{
+  padding:8px 16px;
+  border-radius:7px;
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--text-muted);
+}
+.tab-btn.active{background:var(--surface-3);color:var(--text);}
+
+/* heatmap */
+.heatmap{
+  display:flex;
+  gap:4px;
+  overflow-x:auto;
+  padding:14px 0 18px;
+  margin-bottom:6px;
+}
+.hcell{
+  flex:1 0 auto;
+  width:26px;height:26px;
+  border-radius:6px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9.5px;color:var(--text-muted);
+  cursor:pointer;
+  position:relative;
+  font-family:'JetBrains Mono',monospace;
+  transition:transform .12s ease;
+}
+.hcell:hover{transform:translateY(-2px);}
+.hcell.p1{background:rgba(242,169,59,0.28);border-color:rgba(242,169,59,0.4);color:var(--text);}
+.hcell.p2{background:rgba(242,169,59,0.55);border-color:var(--accent);color:var(--bg);}
+.hcell.full{background:var(--ok);border-color:var(--ok);color:#06231d;font-weight:700;}
+
+.section-label{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--text-muted);
+  margin:0 0 8px 2px;
+  font-weight:600;
+}
+
+/* filters */
+.filters{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.filters input[type=text]{
+  flex:1 1 200px;
+  padding:9px 12px;
+  font-size:13.5px;
+}
+.filters select{padding:9px 10px;font-size:13px;}
+.chip-toggle{
+  padding:9px 14px;
+  font-size:13px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  color:var(--text-muted);
+  font-weight:600;
+  white-space:nowrap;
+}
+.chip-toggle.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+/* module / day structure */
+.module{
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-bottom:14px;
+  overflow:hidden;
+  background:var(--surface);
+}
+.module-head{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:14px 16px;
+  cursor:pointer;
+  user-select:none;
+}
+.module-num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--bg);
+  background:var(--accent);
+  width:24px;height:24px;
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;
+  flex-shrink:0;
+}
+.module-title{font-weight:600;font-size:14.5px;flex:1;font-family:'Space Grotesk',sans-serif;}
+.module-progress-text{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted);}
+.module-bar{height:4px;background:var(--border);}
+.module-bar-fill{height:100%;background:var(--ok);transition:width .3s ease;}
+.chev{transition:transform .2s ease;color:var(--text-muted);}
+.module.collapsed .chev{transform:rotate(-90deg);}
+.module-body{border-top:1px solid var(--border);}
+.module.collapsed .module-body{display:none;}
+
+.day-block{padding:12px 16px;border-bottom:1px solid var(--border);}
+.day-block:last-child{border-bottom:none;}
+.day-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+.day-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text-muted);
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  padding:2px 7px;
+  border-radius:5px;
+}
+.day-topic{font-weight:600;font-size:13.5px;}
+.day-stars{margin-left:auto;font-size:12px;letter-spacing:1px;}
+
+.row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 6px;
+  border-radius:7px;
+}
+.row:hover{background:var(--surface-2);}
+.status-btn{
+  width:22px;height:22px;
+  border-radius:50%;
+  border:2px solid var(--border);
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;
+  transition:all .15s ease;
+}
+.status-btn[data-s="1"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+.status-btn[data-s="2"]{border-color:var(--ok);background:var(--ok);color:#06231d;}
+.row-title{flex:1;font-size:13.5px;min-width:120px;}
+.row-title.done{color:var(--text-muted);text-decoration:line-through;text-decoration-color:var(--border);}
+.diff-pill{
+  font-size:10.5px;
+  font-family:'JetBrains Mono',monospace;
+  padding:2px 7px;
+  border-radius:5px;
+  font-weight:700;
+  flex-shrink:0;
+}
+.diff-Easy{background:var(--ok-soft);color:var(--ok);}
+.diff-Medium{background:var(--accent-soft);color:var(--accent);}
+.diff-Hard{background:var(--danger-soft);color:var(--danger);}
+.src-tag{font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+.stars{font-size:11px;letter-spacing:1px;color:var(--accent);flex-shrink:0;width:58px;}
+.stars .empty{color:var(--border);}
+.icon-btn{
+  width:26px;height:26px;
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);
+  flex-shrink:0;
+}
+.icon-btn:hover{background:var(--surface-3);color:var(--text);}
+
+/* practice view */
+.practice{display:none;}
+.practice.active{display:block;}
+.sheet.active{display:block;}
+.sheet{display:none;}
+
+.practice-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:850px){
+  .practice-grid{grid-template-columns:320px 1fr;align-items:start;}
+  .practice-left{display:flex;flex-direction:column;gap:14px;}
+  .practice-right{display:flex;flex-direction:column;gap:14px;height:100%;}
+}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+}
+.card h3{margin:0 0 12px;font-family:'Space Grotesk',sans-serif;font-size:14px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;}
+
+.problem-picker{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px;}
+.problem-picker select{flex:1;min-width:220px;padding:10px 12px;font-size:13.5px;}
+.current-problem{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:19px;
+  font-weight:600;
+  margin:10px 0 4px;
+}
+.current-meta{display:flex;gap:8px;align-items:center;margin-bottom:2px;}
+
+.timer-display{
+  font-family:'JetBrains Mono',monospace;
+  font-size:56px;
+  font-weight:700;
+  text-align:center;
+  padding:18px 0 6px;
+  letter-spacing:0.02em;
+  color:var(--text);
+  transition:color .2s ease;
+}
+.timer-display.warn{color:var(--danger);}
+.timer-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+.tc-btn{
+  padding:10px 18px;
+  border-radius:8px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  font-weight:600;
+  font-size:13px;
+}
+.tc-btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+.presets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+.preset-btn{
+  padding:7px 12px;
+  border-radius:7px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  font-size:12px;
+  font-family:'JetBrains Mono',monospace;
+  color:var(--text-muted);
+}
+.preset-btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+
+.CodeMirror {
+  width: 100%;
+  height: 450px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13.5px;
+  border: 1px solid var(--border);
+}
+.console-output {
+  width: 100%;
+  height: 160px;
+  padding: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  background: #0B1220;
+  color: #E8ECF4;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-y: auto;
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+.console-output.error { color: var(--danger); }
+.run-btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: var(--ok);
+  color: #06231d;
+  font-weight: 700;
+  border: none;
+  font-size: 13.5px;
+  margin-right: auto;
+}
+.result-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.result-btn{
+  flex:1;
+  min-width:130px;
+  padding:11px 14px;
+  border-radius:8px;
+  font-weight:600;
+  font-size:13px;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+}
+.result-btn.solve{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);}
+.result-btn.attempt{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+.toast{
+  position:fixed;
+  bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--surface-3);
+  border:1px solid var(--ok);
+  color:var(--ok);
+  padding:10px 18px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+  opacity:0;
+  pointer-events:none;
+  transition:all .25s ease;
+  z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted);font-size:13.5px;}
+
+@media (max-width:560px){
+  .timer-display{font-size:42px;}
+  .brand .mark{font-size:19px;}
+  .row-title{min-width:100px;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">SPRINT<span>/30</span></div>
+      <div class="sub">DSA revision tracker &amp; practice log</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 52 52">
+          <circle class="track" cx="26" cy="26" r="22"></circle>
+          <circle class="fill" id="ringFill" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle>
+        </svg>
+        <div class="ring-label">
+          <div class="n" id="ringN">0/0</div>
+          <div class="l">solved</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="sheet">Sheet</button>
+        <button class="tab-btn" data-tab="practice">Practice</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">30-day activity</div>
+  <div class="heatmap" id="heatmap"></div>
+
+  <!-- ============ SHEET VIEW ============ -->
+  <div class="sheet active" id="sheetView">
+    <div class="filters">
+      <input type="text" id="searchBox" placeholder="Search problems by name…">
+      <select id="statusFilter">
+        <option value="all">All statuses</option>
+        <option value="0">Not started</option>
+        <option value="1">Attempted</option>
+        <option value="2">Solved</option>
+      </select>
+      <button class="chip-toggle" id="starToggle">⭐ 4+ only</button>
+    </div>
+    <div id="modulesContainer"></div>
+  </div>
+
+  <!-- ============ PRACTICE VIEW ============ -->
+  <div class="practice" id="practiceView">
+    <div class="practice-grid">
+
+      <div class="practice-left">
+        <div class="card">
+          <h3>Pick a problem</h3>
+          <div class="problem-picker">
+            <select id="problemSelect"></select>
+          </div>
+          <div class="current-problem" id="currentTitle">—</div>
+          <div class="current-meta" id="currentMeta"></div>
+        </div>
+
+        <div class="card" id="problemDescriptionCard" style="display:none; max-height:400px; overflow-y:auto; font-size:13.5px; line-height:1.5;">
+          <h3>Description</h3>
+          <div id="problemDescriptionContent">Loading...</div>
+        </div>
+
+        <div class="card">
+          <h3>Timer</h3>
+          <div class="presets" id="presets"></div>
+          <div class="timer-display mono" id="timerDisplay">00:00</div>
+          <div class="timer-controls">
+            <button class="tc-btn primary" id="startPauseBtn">Start</button>
+            <button class="tc-btn" id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-right">
+        <div class="card" style="display:flex; flex-direction:column; flex:1;">
+          <h3>Code Editor (C++)</h3>
+          <textarea id="scratchpad"></textarea>
+          
+          <h3 style="margin-top:16px;">Console Output</h3>
+          <pre class="console-output mono" id="consoleOutput">Ready to run...</pre>
+
+          <div class="result-row" style="margin-top:16px;">
+            <button class="run-btn" id="runCodeBtn" style="display:none;">▶ Run Code</button>
+            <button class="run-btn" id="submitCodeBtn" style="background:var(--accent);color:var(--bg);">☁ Submit</button>
+            <button class="result-btn attempt" id="markAttempted">Mark attempted</button>
+            <button class="result-btn solve" id="markSolved">Mark solved</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+/* ---------------- DATA ---------------- */
+const modules = [
+  {id:1, name:"Arrays, Linear Structures & Core Patterns", days:[1,7]},
+  {id:2, name:"Recursion, Trees, Heaps & Graph Foundations", days:[8,14]},
+  {id:3, name:"DP Deep Dive, Greedy, Bit/Trie, Advanced Graphs", days:[15,21]},
+  {id:4, name:"Design, Advanced Strings & Number Theory", days:[22,25]},
+  {id:5, name:"Consolidation & Mocks", days:[26,30]}
+];
+
+const dayTopics = {
+  1:"Two Pointers, Kadane's, Matrix Basics", 2:"Sliding Window", 3:"Prefix Sum + Binary Search Basics",
+  4:"Binary Search on Answer + Sorting", 5:"Hashing", 6:"Linked List", 7:"Stack + Queue/Deque",
+  8:"Recursion & Backtracking", 9:"Tree Traversals & Properties", 10:"BST + Advanced Tree Ops",
+  11:"Heap + Two Heaps", 12:"Graph BFS/DFS", 13:"Topological Sort + Union-Find", 14:"DP — 1D Introduction",
+  15:"DP on Grids + 0/1 Knapsack", 16:"DP on Strings", 17:"Greedy", 18:"Bit Manipulation + Trie",
+  19:"Shortest Paths + MST", 20:"Graph Connectivity", 21:"Interval, Tree & Bitmask DP",
+  22:"Design Problems", 23:"Advanced String Algorithms", 24:"Segment Tree + Fenwick Tree",
+  25:"Number Theory + Digit DP", 26:"Advanced Backtracking Revisit", 27:"Mock OA #1",
+  28:"Mock OA #2", 29:"Mock Interview", 30:"Final Revision"
+};
+
+const dayStars = {1:5,2:5,3:5,4:5,5:5,6:4,7:5,8:4,9:5,10:4,11:4,12:5,13:4,14:5,15:5,16:4,17:4,18:3,19:4,20:2,21:3,22:4,23:2,24:2,25:3,26:3,27:5,28:5,29:5,30:5};
+
+function m(id){ for(const mod of modules) if(id>=mod.days[0] && id<=mod.days[1]) return mod.id; return 5; }
+
+const raw = [
+[1,"Two Sum","Easy",5,"lc"],[1,"3Sum","Medium",5,"lc"],[1,"Container With Most Water","Medium",5,"lc"],
+[1,"Maximum Subarray (Kadane's)","Easy",5,"lc"],[1,"Sort Colors (Dutch National Flag)","Medium",4,"lc"],
+[1,"Majority Element","Easy",3,"lc"],[1,"Spiral Matrix","Medium",3,"lc"],[1,"Rotate Image","Medium",3,"lc"],
+
+[2,"Longest Substring Without Repeating Characters","Medium",5,"lc"],[2,"Minimum Window Substring","Hard",5,"lc"],
+[2,"Maximum Sum Subarray of Size K","Easy",5,"gfg"],[2,"Longest Substring with At Most K Distinct Characters","Medium",4,"lc"],
+[2,"Fruit Into Baskets","Medium",4,"lc"],
+
+[3,"Subarray Sum Equals K","Medium",4,"lc"],[3,"Range Sum Query - Immutable","Easy",4,"lc"],
+[3,"Find First and Last Position of Element in Sorted Array","Medium",5,"lc"],
+[3,"Search in Rotated Sorted Array","Medium",5,"lc"],[3,"Median of Two Sorted Arrays","Hard",4,"lc"],
+
+[4,"Koko Eating Bananas","Medium",5,"lc"],[4,"Capacity To Ship Packages Within D Days","Medium",5,"lc"],
+[4,"Allocate Minimum Number of Pages","Medium",4,"gfg"],[4,"Merge Intervals","Medium",4,"lc"],
+[4,"Meeting Rooms II","Medium",4,"lc"],
+
+[5,"Group Anagrams","Medium",5,"lc"],[5,"Subarray Sum Divisible by K","Medium",4,"lc"],
+[5,"Longest Consecutive Sequence","Medium",5,"lc"],[5,"4Sum II","Medium",4,"lc"],[5,"Isomorphic Strings","Easy",3,"lc"],
+
+[6,"Reverse Linked List","Easy",4,"lc"],[6,"Linked List Cycle II","Medium",4,"lc"],
+[6,"Merge k Sorted Lists","Hard",4,"lc"],[6,"Middle of the Linked List","Easy",4,"lc"],
+[6,"Copy List with Random Pointer","Medium",4,"lc"],[6,"Add Two Numbers","Medium",4,"lc"],
+
+[7,"Valid Parentheses","Easy",5,"lc"],[7,"Next Greater Element I","Easy",5,"lc"],
+[7,"Largest Rectangle in Histogram","Hard",5,"lc"],[7,"Sliding Window Maximum","Hard",3,"lc"],
+[7,"Min Stack","Medium",4,"lc"],[7,"The Celebrity Problem","Medium",2,"gfg"],
+
+[8,"Subsets","Medium",4,"lc"],[8,"Permutations","Medium",4,"lc"],[8,"Combination Sum","Medium",4,"lc"],
+[8,"N-Queens","Hard",4,"lc"],[8,"Word Search","Medium",4,"lc"],[8,"Generate Parentheses","Medium",4,"lc"],
+
+[9,"Binary Tree Inorder Traversal","Easy",5,"lc"],[9,"Binary Tree Level Order Traversal","Medium",5,"lc"],
+[9,"Diameter of Binary Tree","Easy",5,"lc"],[9,"Maximum Depth of Binary Tree","Easy",5,"lc"],
+[9,"Binary Tree Zigzag Level Order Traversal","Medium",4,"lc"],[9,"Top View of Binary Tree","Medium",4,"gfg"],
+
+[10,"Validate Binary Search Tree","Medium",4,"lc"],[10,"Lowest Common Ancestor of a BST","Medium",4,"lc"],
+[10,"Kth Smallest Element in a BST","Medium",4,"lc"],[10,"Serialize and Deserialize Binary Tree","Hard",4,"lc"],
+[10,"Path Sum II","Medium",4,"lc"],[10,"Binary Tree Maximum Path Sum","Hard",4,"lc"],
+
+[11,"Kth Largest Element in an Array","Medium",4,"lc"],[11,"Top K Frequent Elements","Medium",4,"lc"],
+[11,"Find Median from Data Stream","Hard",4,"lc"],[11,"Sliding Window Median","Hard",3,"lc"],
+[11,"Task Scheduler","Medium",4,"lc"],
+
+[12,"Number of Islands","Medium",5,"lc"],[12,"Flood Fill","Easy",5,"lc"],[12,"Clone Graph","Medium",5,"lc"],
+[12,"Rotting Oranges","Medium",4,"lc"],[12,"Is Graph Bipartite?","Medium",4,"lc"],
+[12,"Detect Cycle in an Undirected Graph","Medium",4,"gfg"],
+
+[13,"Course Schedule","Medium",5,"lc"],[13,"Course Schedule II","Medium",4,"lc"],
+[13,"Alien Dictionary","Hard",4,"gfg"],[13,"Number of Connected Components in an Undirected Graph","Medium",4,"lc"],
+[13,"Redundant Connection","Medium",4,"lc"],[13,"Accounts Merge","Medium",4,"lc"],
+
+[14,"Climbing Stairs","Easy",5,"lc"],[14,"House Robber","Medium",5,"lc"],[14,"Coin Change","Medium",5,"lc"],
+[14,"Longest Increasing Subsequence","Medium",5,"lc"],[14,"Decode Ways","Medium",4,"lc"],
+
+[15,"Unique Paths","Medium",5,"lc"],[15,"Minimum Path Sum","Medium",5,"lc"],[15,"0/1 Knapsack","Medium",5,"gfg"],
+[15,"Partition Equal Subset Sum","Medium",5,"lc"],[15,"Target Sum","Medium",4,"lc"],
+
+[16,"Longest Common Subsequence","Medium",5,"lc"],[16,"Edit Distance","Hard",4,"lc"],
+[16,"Longest Palindromic Substring","Medium",4,"lc"],[16,"Longest Palindromic Subsequence","Medium",4,"lc"],
+[16,"Distinct Subsequences","Hard",3,"lc"],
+
+[17,"Activity Selection Problem","Easy",4,"gfg"],[17,"Jump Game","Medium",4,"lc"],[17,"Jump Game II","Medium",4,"lc"],
+[17,"Gas Station","Medium",4,"lc"],[17,"Job Sequencing Problem","Medium",4,"gfg"],
+
+[18,"Single Number","Easy",3,"lc"],[18,"Single Number II","Medium",3,"lc"],[18,"Counting Bits","Easy",3,"lc"],
+[18,"Implement Trie (Prefix Tree)","Medium",3,"lc"],[18,"Word Search II","Hard",3,"lc"],
+[18,"Maximum XOR of Two Numbers in an Array","Medium",3,"lc"],
+
+[19,"Network Delay Time (Dijkstra)","Medium",4,"lc"],[19,"Cheapest Flights Within K Stops (Bellman-Ford)","Medium",2,"lc"],
+[19,"Find the City With the Smallest Number of Neighbors (Floyd-Warshall)","Medium",2,"lc"],
+[19,"Min Cost to Connect All Points (MST)","Medium",3,"lc"],
+
+[20,"Critical Connections in a Network (Bridges)","Hard",2,"lc"],[20,"Articulation Points","Hard",2,"gfg"],
+[20,"Strongly Connected Components (Kosaraju's Algorithm)","Hard",2,"gfg"],
+
+[21,"Matrix Chain Multiplication","Hard",3,"gfg"],[21,"Burst Balloons","Hard",3,"lc"],
+[21,"House Robber III (Tree DP)","Medium",3,"lc"],[21,"Partition to K Equal Sum Subsets (Bitmask)","Medium",2,"lc"],
+
+[22,"LRU Cache","Medium",5,"lc"],[22,"LFU Cache","Hard",4,"lc"],[22,"Design Circular Queue","Medium",3,"lc"],
+[22,"Design Add and Search Words Data Structure","Medium",4,"lc"],[22,"Design Twitter","Medium",3,"lc"],
+[22,"Implement Queue using Stacks","Easy",3,"lc"],
+
+[23,"Implement strStr() (KMP)","Easy",3,"lc"],[23,"Repeated String Match (Rabin-Karp)","Medium",2,"lc"],
+[23,"Shortest Palindrome","Hard",2,"lc"],[23,"Longest Palindromic Substring — Manacher's Approach","Medium",1,"lc"],
+
+[24,"Range Sum Query - Mutable (Segment Tree)","Medium",3,"lc"],[24,"Range Minimum Query (Fenwick/Segment Tree)","Medium",2,"gfg"],
+[24,"Count of Smaller Numbers After Self","Hard",2,"lc"],
+
+[25,"GCD and LCM Practice Set","Easy",3,"gfg"],[25,"Count Primes (Sieve of Eratosthenes)","Medium",3,"lc"],
+[25,"Modular Exponentiation","Easy",3,"gfg"],[25,"nCr Mod P","Medium",3,"gfg"],
+[25,"Numbers With Repeated Digits (Digit DP)","Hard",1,"lc"],
+
+[26,"Sudoku Solver","Hard",3,"lc"],[26,"Rat in a Maze Problem","Medium",3,"gfg"],[26,"Palindrome Partitioning","Medium",3,"lc"]
+];
+
+const problems = raw.map((r,i)=>({
+  id:i+1, day:r[0], mod:m(r[0]), title:r[1], diff:r[2], stars:r[3], src:r[4]
+}));
+
+const milestones = [
+  {day:27,title:"Full Mixed Mock OA #1",note:"Timed, from your company OA folder"},
+  {day:28,title:"Full Mixed Mock OA #2",note:"Review weak topics from Mock #1"},
+  {day:29,title:"Mock Technical Interview",note:"Explain approach out loud, 3–4 problems"},
+  {day:30,title:"Final Revision",note:"Cold-redo every ⭐⭐⭐⭐⭐ problem"}
+];
+milestones.forEach((ms,i)=>{
+  problems.push({id:1000+i, day:ms.day, mod:5, title:ms.title, diff:"", stars:5, src:"none", note:ms.note});
+});
+
+/* ---------------- STATE ---------------- */
+let state = {}; // { [problemId]: {status:0|1|2, notes:'', timeTaken:0, flagged:false, lastAttempt:''} }
+let storageReady = false;
+
+async function loadState(){
+  try{
+    const res = await window.storage.get('progress-state', false);
+    if(res && res.value) state = JSON.parse(res.value);
+  }catch(e){ state = {}; }
+  storageReady = true;
+  renderAll();
+}
+
+let saveTimeout = null;
+function saveState(immediate){
+  if(saveTimeout) clearTimeout(saveTimeout);
+  const doSave = async ()=>{
+    try{ await window.storage.set('progress-state', JSON.stringify(state), false); }
+    catch(e){ console.error('storage save failed', e); }
+  };
+  if(immediate) doSave(); else saveTimeout = setTimeout(doSave, 600);
+}
+
+function getEntry(id){
+  if(!state[id]) state[id] = {status:0, notes:'', timeTaken:0, flagged:false, lastAttempt:''};
+  return state[id];
+}
+
+/* ---------------- RENDER: SHEET ---------------- */
+const modulesContainer = document.getElementById('modulesContainer');
+const searchBox = document.getElementById('searchBox');
+const statusFilter = document.getElementById('statusFilter');
+const starToggle = document.getElementById('starToggle');
+let starOnly = false;
+
+function starString(n){
+  let s = '';
+  for(let i=0;i<5;i++) s += i<n ? '★' : '<span class="empty">★</span>';
+  return s;
+}
+
+function leetLink(p){
+  if(p.src==='none') return null;
+  const clean = p.title.replace(/\(.*?\)/g,'').trim();
+  if (p.src === 'lc') {
+    const slug = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return `https://leetcode.com/problems/${slug}/description/`;
+  } else {
+    return 'https://www.geeksforgeeks.org/?s=' + encodeURIComponent(clean);
+  }
+}
+
+function renderAll(){
+  renderHeatmap();
+  renderSheet();
+  renderRing();
+  renderProblemSelect();
+}
+
+function renderRing(){
+  const real = problems.filter(p=>p.src!=='none');
+  const solved = real.filter(p=>getEntry(p.id).status===2).length;
+  const total = real.length;
+  const pct = total? solved/total : 0;
+  const C = 2*Math.PI*22;
+  const fill = document.getElementById('ringFill');
+  fill.setAttribute('stroke-dasharray', C.toFixed(1));
+  fill.setAttribute('stroke-dashoffset', (C*(1-pct)).toFixed(1));
+  document.getElementById('ringN').textContent = solved+'/'+total;
+}
+
+function renderHeatmap(){
+  const hm = document.getElementById('heatmap');
+  hm.innerHTML = '';
+  for(let d=1; d<=30; d++){
+    const dayProbs = problems.filter(p=>p.day===d);
+    const solved = dayProbs.filter(p=>getEntry(p.id).status===2).length;
+    const total = dayProbs.length;
+    const ratio = total? solved/total : 0;
+    const cell = document.createElement('div');
+    cell.className = 'hcell' + (ratio>=1 && total>0 ? ' full' : ratio>0.5 ? ' p2' : ratio>0 ? ' p1' : '');
+    cell.textContent = d;
+    cell.title = 'Day '+d+': '+solved+'/'+total+' solved — '+(dayTopics[d]||'');
+    cell.addEventListener('click', ()=>{
+      switchTab('sheet');
+      const target = document.getElementById('day-'+d);
+      if(target){
+        const mod = target.closest('.module');
+        mod.classList.remove('collapsed');
+        target.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    });
+    hm.appendChild(cell);
+  }
+}
+
+function renderSheet(){
+  const q = searchBox.value.trim().toLowerCase();
+  const sf = statusFilter.value;
+  modulesContainer.innerHTML = '';
+
+  modules.forEach(mod=>{
+    const modProblems = problems.filter(p=>p.mod===mod.id);
+    const real = modProblems.filter(p=>p.src!=='none');
+    const solvedCount = real.filter(p=>getEntry(p.id).status===2).length;
+
+    const modEl = document.createElement('div');
+    modEl.className = 'module';
+    modEl.innerHTML = `
+      <div class="module-head">
+        <div class="module-num">${mod.id}</div>
+        <div class="module-title">${mod.name}</div>
+        <div class="module-progress-text">${solvedCount}/${real.length}</div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+      <div class="module-bar"><div class="module-bar-fill" style="width:${real.length? (solvedCount/real.length*100):0}%"></div></div>
+      <div class="module-body"></div>
+    `;
+    modEl.querySelector('.module-head').addEventListener('click', ()=> modEl.classList.toggle('collapsed'));
+
+    const body = modEl.querySelector('.module-body');
+    for(let d=mod.days[0]; d<=mod.days[1]; d++){
+      let dayProbs = modProblems.filter(p=>p.day===d);
+      dayProbs = dayProbs.filter(p=>{
+        if(q && !p.title.toLowerCase().includes(q)) return false;
+        if(sf!=='all' && getEntry(p.id).status!==parseInt(sf)) return false;
+        if(starOnly && p.stars<4) return false;
+        return true;
+      });
+      if(dayProbs.length===0) continue;
+
+      const dayEl = document.createElement('div');
+      dayEl.className = 'day-block';
+      dayEl.id = 'day-'+d;
+      dayEl.innerHTML = `
+        <div class="day-head">
+          <span class="day-tag">DAY ${d}</span>
+          <span class="day-topic">${dayTopics[d]||''}</span>
+          <span class="day-stars mono">${starString(dayStars[d]||3)}</span>
+        </div>
+      `;
+      dayProbs.forEach(p=>{
+        const entry = getEntry(p.id);
+        const row = document.createElement('div');
+        row.className = 'row';
+        const link = leetLink(p);
+        row.innerHTML = `
+          <button class="status-btn" data-s="${entry.status}" title="Click to cycle status"></button>
+          <span class="row-title ${entry.status===2?'done':''}">${p.title}</span>
+          ${p.diff ? `<span class="diff-pill diff-${p.diff}">${p.diff}</span>` : ''}
+          ${p.src!=='none' ? `<span class="src-tag">${p.src.toUpperCase()}</span>` : ''}
+          <span class="stars mono">${starString(p.stars)}</span>
+          ${link ? `<a class="icon-btn" href="${link}" target="_blank" rel="noopener" title="Open problem">↗</a>` : ''}
+          <button class="icon-btn practice-jump" title="Practice this">▶</button>
+        `;
+        const statusBtn = row.querySelector('.status-btn');
+        statusBtn.textContent = entry.status===2 ? '✓' : entry.status===1 ? '•' : '';
+        statusBtn.addEventListener('click', ()=>{
+          entry.status = (entry.status+1)%3;
+          entry.lastAttempt = new Date().toISOString();
+          saveState(false);
+          renderAll();
+        });
+        row.querySelector('.practice-jump').addEventListener('click', ()=>{
+          switchTab('practice');
+          selectProblem(p.id);
+        });
+        dayEl.appendChild(row);
+      });
+      body.appendChild(dayEl);
+    }
+    modulesContainer.appendChild(modEl);
+  });
+
+  if(modulesContainer.children.length===0 || modulesContainer.textContent.trim()===''){
+    modulesContainer.innerHTML = '<div class="empty-state">No problems match your filters.</div>';
+  }
+}
+
+searchBox.addEventListener('input', renderSheet);
+statusFilter.addEventListener('change', renderSheet);
+starToggle.addEventListener('click', ()=>{
+  starOnly = !starOnly;
+  starToggle.classList.toggle('on', starOnly);
+  renderSheet();
+});
+
+/* ---------------- TABS ---------------- */
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.tab===name));
+  document.getElementById('sheetView').classList.toggle('active', name==='sheet');
+  document.getElementById('practiceView').classList.toggle('active', name==='practice');
+  document.querySelector('.app').classList.toggle('ide-mode', name==='practice');
+  if(name==='practice' && window.editor) { setTimeout(()=>window.editor.refresh(), 10); }
+}
+document.querySelectorAll('.tab-btn').forEach(b=> b.addEventListener('click', ()=> switchTab(b.dataset.tab)));
+
+/* ---------------- PRACTICE VIEW ---------------- */
+const problemSelect = document.getElementById('problemSelect');
+const currentTitle = document.getElementById('currentTitle');
+const currentMeta = document.getElementById('currentMeta');
+const scratchpad = document.getElementById('scratchpad');
+let currentProblemId = null;
+window.editor = CodeMirror.fromTextArea(scratchpad, {
+  lineNumbers: true,
+  mode: "text/x-c++src",
+  theme: "material-palenight",
+  indentUnit: 4,
+  matchBrackets: true
+});
+window.editor.on('change', () => saveScratchpad());
+
+function renderProblemSelect(){
+  problemSelect.innerHTML = '';
+  let lastDay = null;
+  let group = null;
+  problems.forEach(p=>{
+    if(p.day!==lastDay){
+      group = document.createElement('optgroup');
+      group.label = 'Day '+p.day+' — '+(dayTopics[p.day]||'');
+      problemSelect.appendChild(group);
+      lastDay = p.day;
+    }
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.title;
+    group.appendChild(opt);
+  });
+  if(currentProblemId===null && problems.length) currentProblemId = problems[0].id;
+  problemSelect.value = currentProblemId;
+  renderCurrentProblem();
+}
+problemSelect.addEventListener('change', ()=> selectProblem(parseInt(problemSelect.value)));
+
+function selectProblem(id){
+  saveScratchpad();
+  currentProblemId = id;
+  problemSelect.value = id;
+  renderCurrentProblem();
+}
+
+async function renderCurrentProblem(){
+  const p = problems.find(x=>x.id===currentProblemId);
+  if(!p) return;
+  currentTitle.textContent = p.title;
+  const entry = getEntry(p.id);
+  const link = leetLink(p);
+  currentMeta.innerHTML = `
+    ${p.diff ? `<span class="diff-pill diff-${p.diff}">${p.diff}</span>` : ''}
+    <span class="stars mono">${starString(p.stars)}</span>
+    <span class="src-tag">Day ${p.day}</span>
+    ${link? `<a href="${link}" target="_blank" rel="noopener" style="font-size:12px;">Open on ${p.src==='gfg'?'GfG':'LeetCode'} ↗</a>`:''}
+  `;
+  window.editor.setValue(entry.notes || '#include <iostream>\\nusing namespace std;\\n\\nint main() {\\n    // Write your C++ solution here\\n    \\n    return 0;\\n}');
+  resetTimerUI();
+
+  const descCard = document.getElementById('problemDescriptionCard');
+  const descContent = document.getElementById('problemDescriptionContent');
+  descCard.style.display = 'block';
+  descContent.textContent = 'Loading...';
+  
+  try {
+    const res = await fetch('http://localhost:3000/problem/' + p.id);
+    const data = await res.json();
+    if (res.ok && data.description) {
+      descContent.innerHTML = data.description;
+    } else {
+      descCard.style.display = 'none';
+    }
+  } catch (e) {
+    descCard.style.display = 'none';
+  }
+}
+
+function saveScratchpad(){
+  if(currentProblemId===null) return;
+  const entry = getEntry(currentProblemId);
+  entry.notes = window.editor.getValue();
+  saveState(false);
+}
+
+/* ---------------- TIMER ---------------- */
+const timerDisplay = document.getElementById('timerDisplay');
+const startPauseBtn = document.getElementById('startPauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const presetsEl = document.getElementById('presets');
+const PRESETS = [15,25,30,45,60];
+let timerMode = 'stopwatch'; // 'countdown' | 'stopwatch'
+let targetSeconds = 0;
+let elapsed = 0;
+let running = false;
+let intervalId = null;
+
+PRESETS.forEach(min=>{
+  const b = document.createElement('button');
+  b.className = 'preset-btn';
+  b.textContent = min+'m';
+  b.addEventListener('click', ()=>{
+    stopTimer();
+    timerMode = 'countdown';
+    targetSeconds = min*60;
+    elapsed = 0;
+    document.querySelectorAll('.preset-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    updateTimerDisplay();
+  });
+  presetsEl.appendChild(b);
+});
+const stopwatchBtn = document.createElement('button');
+stopwatchBtn.className = 'preset-btn';
+stopwatchBtn.textContent = 'Stopwatch';
+stopwatchBtn.addEventListener('click', ()=>{
+  stopTimer();
+  timerMode = 'stopwatch';
+  targetSeconds = 0;
+  elapsed = 0;
+  document.querySelectorAll('.preset-btn').forEach(x=>x.classList.remove('on'));
+  stopwatchBtn.classList.add('on');
+  updateTimerDisplay();
+});
+presetsEl.appendChild(stopwatchBtn);
+stopwatchBtn.classList.add('on');
+
+function fmt(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600);
+  const mnt = Math.floor((sec%3600)/60);
+  const s = sec%60;
+  const pad = n=> String(n).padStart(2,'0');
+  return h>0 ? `${pad(h)}:${pad(mnt)}:${pad(s)}` : `${pad(mnt)}:${pad(s)}`;
+}
+function updateTimerDisplay(){
+  let show;
+  if(timerMode==='countdown'){
+    const remaining = targetSeconds - elapsed;
+    show = fmt(remaining);
+    timerDisplay.classList.toggle('warn', remaining<=30 && remaining>0);
+    if(remaining<=0){ show = fmt(0); stopTimer(); }
+  } else {
+    show = fmt(elapsed);
+    timerDisplay.classList.remove('warn');
+  }
+  timerDisplay.textContent = show;
+}
+function tick(){
+  elapsed += 1;
+  updateTimerDisplay();
+  if(timerMode==='countdown' && elapsed>=targetSeconds){ stopTimer(); }
+}
+function startTimer(){
+  running = true;
+  startPauseBtn.textContent = 'Pause';
+  intervalId = setInterval(tick, 1000);
+}
+function stopTimer(){
+  running = false;
+  startPauseBtn.textContent = 'Start';
+  if(intervalId) clearInterval(intervalId);
+  intervalId = null;
+}
+startPauseBtn.addEventListener('click', ()=> running ? stopTimer() : startTimer());
+resetBtn.addEventListener('click', ()=>{
+  stopTimer();
+  elapsed = 0;
+  updateTimerDisplay();
+});
+function resetTimerUI(){
+  stopTimer();
+  elapsed = 0;
+  updateTimerDisplay();
+}
+
+/* ---------------- MARK RESULT ---------------- */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 1800);
+}
+function currentTimeSpent(){
+  return timerMode==='countdown' ? Math.min(elapsed, targetSeconds) : elapsed;
+}
+document.getElementById('markAttempted').addEventListener('click', ()=>{
+  if(currentProblemId===null) return;
+  const entry = getEntry(currentProblemId);
+  entry.status = Math.max(entry.status, 1);
+  entry.timeTaken = currentTimeSpent();
+  entry.notes = window.editor.getValue();
+  entry.lastAttempt = new Date().toISOString();
+  saveState(true);
+  renderAll();
+  showToast('Marked attempted · '+fmt(currentTimeSpent())+' logged');
+});
+document.getElementById('markSolved').addEventListener('click', ()=>{
+  if(currentProblemId===null) return;
+  const entry = getEntry(currentProblemId);
+  entry.status = 2;
+  entry.timeTaken = currentTimeSpent();
+  entry.notes = window.editor.getValue();
+  entry.lastAttempt = new Date().toISOString();
+  saveState(true);
+  renderAll();
+  showToast('Solved · '+fmt(currentTimeSpent())+' logged 🎉');
+});
+
+/* ---------------- CODE RUNNER ---------------- */
+const runCodeBtn = document.getElementById('runCodeBtn');
+const consoleOutput = document.getElementById('consoleOutput');
+
+runCodeBtn.addEventListener('click', () => {
+  const code = window.editor.getValue();
+  consoleOutput.classList.remove('error');
+  consoleOutput.textContent = 'Running...\\n';
+  
+  // Capture console.log
+  const originalLog = console.log;
+  let output = [];
+  console.log = (...args) => {
+    output.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+  };
+  
+  try {
+    const result = new Function(code)();
+    if (result !== undefined) {
+      output.push(String(result));
+    }
+    consoleOutput.textContent = output.length > 0 ? output.join('\\n') : 'Code executed successfully with no output.';
+  } catch (error) {
+    consoleOutput.classList.add('error');
+    consoleOutput.textContent = error.toString();
+  } finally {
+    console.log = originalLog; // restore
+  }
+});
+
+const submitCodeBtn = document.getElementById('submitCodeBtn');
+submitCodeBtn.addEventListener('click', async () => {
+  if (currentProblemId === null) {
+    consoleOutput.textContent = 'Please select a problem first.';
+    return;
+  }
+  const code = window.editor.getValue();
+  consoleOutput.classList.remove('error');
+  consoleOutput.style.color = '';
+  consoleOutput.textContent = 'Submitting to Judge...\\n';
+  
+  try {
+    const res = await fetch('http://localhost:3000/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ problemId: String(currentProblemId), code })
+    });
+    const data = await res.json();
+    
+    if (res.status === 404) {
+      consoleOutput.classList.add('error');
+      consoleOutput.textContent = data.message;
+      return;
+    }
+    
+    if (data.status === 'Accepted') {
+      consoleOutput.textContent = '✅ Accepted!\\nPassed ' + data.passed + '/' + data.total + ' test cases.';
+      consoleOutput.style.color = 'var(--ok)';
+    } else if (data.status === 'Wrong Answer') {
+      consoleOutput.classList.add('error');
+      consoleOutput.textContent = '❌ Wrong Answer\\nPassed ' + data.passed + '/' + data.total + ' test cases.\\n\\nFailed Case:\\nInput: ' + JSON.stringify(data.failedCase.input) + '\\nExpected: ' + JSON.stringify(data.failedCase.expected) + '\\nOutput: ' + JSON.stringify(data.failedCase.actual);
+    } else {
+      consoleOutput.classList.add('error');
+      consoleOutput.textContent = '⚠️ ' + data.status + '\\n\\n' + (data.details || '');
+    }
+  } catch (err) {
+    consoleOutput.classList.add('error');
+    consoleOutput.textContent = 'Could not connect to Judge API. Is the server running?';
+  }
+});
+
+/* ---------------- INIT ---------------- */
+loadState();
+
+})();
+</script>
+</body>
+</html>
